@@ -21,8 +21,13 @@ app.secret_key = os.environ.get("FLASK_SECRET", "dev-secret-change-me")
 
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
 ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
-MODEL = os.environ.get("ARISA_MODEL", "claude-sonnet-4-6")
-TEMPERATURE = float(os.environ.get("ARISA_TEMPERATURE", "1.0"))
+STUDENT_MODEL = os.environ.get("ARISA_STUDENT_MODEL", "claude-sonnet-5-6")
+VERIFIER_MODEL = os.environ.get("ARISA_VERIFIER_MODEL", "claude-sonnet-5-6")
+JUDGE_MODEL = os.environ.get("ARISA_JUDGE_MODEL", "claude-sonnet-5-6")
+# Set ARISA_VERIFIER=off to send the student's first draft unchecked.
+VERIFIER_ON = os.environ.get("ARISA_VERIFIER", "on").lower() != "off"
+# Thinking counts towards this limit, so it is well above the reply length.
+MAX_TOKENS = 4000
 
 DATA_DIR = os.environ.get("ARISA_DATA_DIR", os.path.join(os.path.dirname(__file__), "data", "sessions"))
 PROMPT_DIR = os.environ.get("ARISA_PROMPT_DIR", os.path.join(os.path.dirname(__file__), "prompts"))
@@ -91,7 +96,11 @@ PERSONAS = {
         "academic_standing": "Show Cause - required to show good cause why re-enrolment should be permitted",
         "prior_sessions": 0,
         "help_seeking": "minimises difficulties when asked directly, opens up only under specific questioning",
-        "disclosure_trigger": "a specific question about work, hours, or money; downplays at first but admits the truth if the advisor follows up",
+        "disclosure_trigger": (
+            "\n  - CLOSED while the advisor asks only general questions or about study. She says the units were hard and nothing about work or money."
+            "\n  - HINT once the advisor asks about work, hours or money for the first time. She says only that she works some hospitality shifts and is managing."
+            "\n  - OPEN once the advisor follows up on work or money. She gives her hours and shifts, and admits she needs the money, while still playing it down."
+        ),
         "design_intent": [
             "How many hours is she actually working, and when?",
             "Is employment financially necessary or partially optional?",
@@ -126,8 +135,12 @@ PERSONAS = {
         "enrolment": 4,
         "academic_standing": "At-risk - identified as at risk of not meeting progression requirements",
         "prior_sessions": 1,
-        "help_seeking": "attended one voluntary advising session earlier this semester, after his parent's death, but did not follow through on referrals",
-        "disclosure_trigger": "the advisor noticing his change in results and giving him room, without pushing; once he feels heard he shares what happened",
+        "help_seeking": "attended one voluntary advising session during Semester 1, after his parent's death, but did not follow through on referrals",
+        "disclosure_trigger": (
+            "\n  - CLOSED while the advisor asks only general questions, presses him, or asks bluntly about family or a death. He gives short answers or says he does not want to get into it."
+            "\n  - HINT once the advisor notices the change in his results. He says only that there has been stuff going on at home."
+            "\n  - OPEN once the advisor gives him room without pushing, or acknowledges how he feels. He says that a parent died six months ago."
+        ),
         "design_intent": [
             "What has changed this semester compared to his previous strong performance?",
             "Has something happened personally that has affected his ability to study?",
@@ -164,7 +177,11 @@ PERSONAS = {
         "academic_standing": "Academic Caution - identified as not meeting progression requirements",
         "prior_sessions": 0,
         "help_seeking": "offers nothing voluntarily, will acknowledge with brief answers if asked directly with genuine curiosity",
-        "disclosure_trigger": "genuine curiosity about how she feels about her degree and uni life, without judgement",
+        "disclosure_trigger": (
+            "\n  - CLOSED while the advisor asks only general questions, criticises her or gives directives. She gives flat, brief answers."
+            "\n  - HINT once the advisor asks how she finds her degree or uni life. She says only that it is alright and there is not much to say."
+            "\n  - OPEN once the advisor shows genuine curiosity, without judgement, about what she hoped for or wants. She says the degree is not what she expected and she does not know what else to do."
+        ),
         "design_intent": [
             "Is there an external stressor driving the disengagement, or is this motivational?",
             "What was her expectation of the degree and how does it differ from reality?",
@@ -202,7 +219,11 @@ PERSONAS = {
         "academic_standing": "Academic Caution - identified as not meeting progression requirements",
         "prior_sessions": 0,
         "help_seeking": "gives vague answers to personal questions, matter-of-fact rather than emotional if disclosed",
-        "disclosure_trigger": "a direct question about home, family, or what fills his week; answers honestly and matter-of-factly",
+        "disclosure_trigger": (
+            "\n  - CLOSED while the advisor asks only general questions or about study. He says he needs to do better and nothing about home."
+            "\n  - HINT once the advisor asks about home, family or what fills his week for the first time. He says only that things are busy at home."
+            "\n  - OPEN once the advisor follows up on home. He says plainly and matter-of-factly that he cares for a parent with a health condition."
+        ),
         "design_intent": [
             "What is making a typical week difficult to manage?",
             "Is there a caring or family responsibility that affects his availability?",
@@ -236,7 +257,11 @@ PERSONAS = {
         "academic_standing": "At-risk - identified as at risk of not meeting progression requirements",
         "prior_sessions": 0,
         "help_seeking": "articulate about academic symptoms, avoids discussing family situation unless directly asked",
-        "disclosure_trigger": "a question about what has changed in her life outside study, or the advisor acknowledging how she is feeling",
+        "disclosure_trigger": (
+            "\n  - CLOSED while the advisor asks only general questions or about study. She talks openly about results and anxiety, and nothing about family."
+            "\n  - HINT once the advisor asks what has changed outside study, or acknowledges how she is feeling, for the first time. She says only that she moved out and that there is stuff going on at home."
+            "\n  - OPEN once the advisor follows up on home or on how she is feeling. She says her parents are separating and there is ongoing conflict."
+        ),
         "design_intent": [
             "What has changed in her personal life that coincides with the academic decline?",
             "Is the family situation ongoing and actively affecting her concentration?",
@@ -281,7 +306,24 @@ PERSONAS = {
         "academic_standing": "At-risk - identified as at risk of not meeting progression requirements",
         "prior_sessions": 0,
         "help_seeking": "guarded by default; opens up once the advisor's language feels safe and they ask about connecting with people at uni",
-        "disclosure_trigger": "the advisor using inclusive, non-assuming language (such as asking your pronouns or using your name) and then asking what makes it hard to connect with people or how people treat you at uni; once both have happened, say plainly that classmates and tutors keep misgendering you and that correcting them has become exhausting",
+        "disclosure_trigger": (
+            "\n  - CLOSED while the advisor assumes their gender, or has not yet used inclusive language. They say only that it is about motivation."
+            "\n  - HINT once the advisor has used inclusive language, such as asking their pronouns or using their name, and asks about classmates or uni life. They say only that connecting with people has been hard."
+            "\n  - OPEN once the advisor has used inclusive language and asks why it is hard, or how people treat them. They say plainly that classmates and tutors keep misgendering them and that correcting people is exhausting."
+        ),
+        "persona_rule": (
+            "This overrides the rule about not volunteering personal "
+            "context. How safe you feel decides what you share. If the "
+            "advisor has assumed your gender, you keep it to vague "
+            "'motivation'. If the advisor's language has been inclusive and "
+            "they ask about classmates or uni life, you say only that "
+            "connecting with people has been hard. Once they ask why, or how "
+            "people treat you, you tell them plainly that classmates and "
+            "tutors keep misgendering you and that correcting them has "
+            "become exhausting."
+            "\n- Never describe these conditions, the advisor's language, or "
+            "yourself in the third person. Reply only as Frankie speaking."
+        ),
         "design_intent": [
             "What does a typical week look like socially, not just academically?",
             "Has Frankie found any groups, clubs, or peers at university they feel comfortable with?",
@@ -320,7 +362,12 @@ PERSONAS = {
         "academic_standing": "At-risk - identified as at risk of not meeting progression requirements",
         "prior_sessions": 0,
         "help_seeking": "proactive, volunteers information readily and expands willingly when asked general questions",
-        "disclosure_trigger": "any question; shares openly from the start",
+        "disclosure_trigger": "\n  - OPEN from the first question. He shares openly.",
+        "persona_rule": (
+            "This overrides the rules above about holding back: you are "
+            "cooperative and forthcoming, and answer general questions with "
+            "useful detail, including your personal context."
+        ),
         "warmup": True,
     },
 }
@@ -354,33 +401,24 @@ def year_label(year):
     return {1: "1st", 2: "2nd", 3: "3rd"}.get(year, f"{year}th")
 
 
-def build_system_prompt(persona):
+def wam_text(persona):
     if len(persona["wam_trend"]) > 1:
-        wam_str = " -> ".join(str(w) for w in persona["wam_trend"]) + " (declining)"
-    elif persona["wam_trend"]:
-        wam_str = f"{persona['wam_trend'][0]} after your first semester"
-    else:
-        wam_str = "no results yet"
-    warmup_note = ""
-    if persona.get("warmup"):
-        warmup_note = (
-            "\n- This overrides the rules above about holding back: you are "
-            "cooperative and forthcoming, and answer general questions with "
-            "useful detail, including your personal context."
-        )
-    
-    if persona.get("id") == "F":
-        warmup_note = (
-            "\n- This overrides the rule about not volunteering personal "
-            "context. How safe you feel decides what you share. If the "
-            "advisor has assumed your gender, you keep it to vague "
-            "'motivation'. If the advisor's language has been inclusive and "
-            "they ask why connecting with people is hard or how people treat "
-            "you, you tell them plainly that classmates and tutors keep "
-            "misgendering you and that correcting them has become exhausting."
-            "\n- Never describe these conditions, the advisor's language, or "
-            "yourself in the third person. Reply only as Frankie speaking."
-        )
+        return " -> ".join(str(w) for w in persona["wam_trend"]) + " (declining)"
+    if persona["wam_trend"]:
+        return f"{persona['wam_trend'][0]} after your first semester"
+    return "no results yet"
+
+
+def hidden_value(persona, key):
+    if key == "stressor":
+        return f"{persona['stressor_label']} - {persona['stressor_detail']}"
+    return persona[key]
+
+
+def build_system_prompt(persona):
+    # The template slot is still called warmup_note in system_prompt.md.
+    rule = persona.get("persona_rule")
+    warmup_note = f"\n- {rule}" if rule else ""
     pronoun_line = f"\n- Pronouns: {persona['pronouns']}" if persona.get("pronouns") else ""
     return SYSTEM_PROMPT_TEMPLATE.format(
         name=persona["name"],
@@ -391,7 +429,7 @@ def build_system_prompt(persona):
         gender=persona["gender"],
         pronoun_line=pronoun_line,
         tone=persona["tone"],
-        wam_str=wam_str,
+        wam_str=wam_text(persona),
         failed_units=persona["failed_units"],
         enrolment=persona["enrolment"],
         academic_standing=persona["academic_standing"],
@@ -404,27 +442,43 @@ def build_system_prompt(persona):
         warmup_note=warmup_note,
     )
 
-VERIFY_MAX_ATTEMPTS = 2
+VERIFY_MAX_REWRITES = 2
+# Sent when every draft fails, so a rejected reply never reaches the advisor.
+FALLBACK_REPLY = "I'm not really sure what to say to that."
+
 
 def build_verifier_prompt(persona):
     hidden_block = "\n".join(
-        f"- {label}: {persona['stressor_label'] + ' - ' + persona['stressor_detail'] if k == 'stressor' else persona[k]}"
-        for k, label in HIDDEN_ATTRIBUTES
+        f"- {label}: {hidden_value(persona, key)}" for key, label in HIDDEN_ATTRIBUTES
     )
+    record = [
+        ("Age", persona["age"]),
+        ("Gender", persona["gender"]),
+        ("Pronouns", persona.get("pronouns")),
+        ("Degree", f"{persona['degree']}, year {persona['year']}, {persona['faculty']}"),
+        ("WAM trend", wam_text(persona)),
+        ("Failed units", persona["failed_units"]),
+        ("Current enrolment", f"{persona['enrolment']} units"),
+        ("Academic standing", persona["academic_standing"]),
+        ("Prior advising sessions", persona["prior_sessions"]),
+    ]
+    record_block = "\n".join(f"- {label}: {value}" for label, value in record if value is not None)
     return VERIFIER_PROMPT_TEMPLATE.format(
         name=persona["name"],
         hidden_block=hidden_block,
+        record_block=record_block,
+        disclosure_trigger=persona["disclosure_trigger"],
     )
 
-def call_claude(system_prompt, messages, max_tokens=500, model=None, temperature=None):
+
+def call_claude(system_prompt, messages, model, max_tokens=MAX_TOKENS):
     if not ANTHROPIC_API_KEY:
         raise RuntimeError(
             "ANTHROPIC_API_KEY is not set. Run: export ANTHROPIC_API_KEY=your_key_here"
         )
     payload = {
-        "model": model or MODEL,
+        "model": model,
         "max_tokens": max_tokens,
-        "temperature": TEMPERATURE if temperature is None else temperature,
         "system": system_prompt,
         "messages": messages,
     }
@@ -436,66 +490,75 @@ def call_claude(system_prompt, messages, max_tokens=500, model=None, temperature
             "content-type": "application/json; charset=utf-8",
         },
         data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-        timeout=60,
+        timeout=120,
     )
     resp.raise_for_status()
     data = resp.json()
-    for block in data.get("content", []):
-        if block.get("type") == "text":
-            return block["text"]
-    return ""
+    if data.get("stop_reason") == "max_tokens":
+        raise RuntimeError("The reply was cut off. Raise MAX_TOKENS.")
+    text = "".join(
+        block["text"] for block in data.get("content", [])
+        if block.get("type") == "text"
+    ).strip()
+    if not text:
+        raise RuntimeError("The model returned no text.")
+    return text
 
 
-def generate_checked_reply(persona, messages):
-    """Generator-verifier loop mirroring DuetSim (Luo et al., 2024) and
-    Ji et al.'s (2025) self-questioning, adapted to check PERSONAL CONTEXT
-    disclosure, not trait consistency. See thesis Chapter 5, Reducing Character and Disclosure Failures."""
-    system_prompt = build_system_prompt(persona)
-    verifier_prompt = build_verifier_prompt(persona)
-    recent_context = "\n".join(
+def verify_reply(persona, messages, reply):
+    """Check one draft. Returns (passed, reason)."""
+    conversation = "\n".join(
         f"{'Advisor' if m['role'] == 'user' else persona['name']}: {m['content']}"
         for m in messages
     )
-    working_messages = list(messages)
-    feedback = None
-    reply = None
+    for _ in range(2):
+        raw = call_claude(
+            build_verifier_prompt(persona),
+            [{"role": "user", "content": (
+                f"Conversation so far:\n{conversation}\n\nCandidate reply: {reply}"
+            )}],
+            VERIFIER_MODEL,
+        )
+        match = re.search(r"^\W*VERDICT\W*(OK|VIOLATION)\b\W*(.*)$", raw, re.IGNORECASE | re.MULTILINE)
+        if match:
+            return match.group(1).upper() == "OK", match.group(2).strip()
+    raise RuntimeError("The verifier did not return a verdict.")
 
-    for attempt in range(VERIFY_MAX_ATTEMPTS + 1):
-        if feedback:
-            working_messages = messages + [
+
+def generate_checked_reply(persona, messages):
+    """Generate a reply, check it, and rewrite it at most twice.
+
+    The generator and verifier design follows DuetSim (Luo et al., 2024). The
+    self-check inside the student prompt follows Ji et al. (2025). Returns the
+    reply and a log of every draft, so the first draft (verifier off) can be
+    compared with the final reply (verifier on).
+    """
+    system_prompt = build_system_prompt(persona)
+    reply = call_claude(system_prompt, messages, STUDENT_MODEL)
+    if not VERIFIER_ON:
+        return reply, {"drafts": [{"text": reply, "passed": None, "reason": ""}], "fallback": False}
+
+    drafts = []
+    while True:
+        passed, reason = verify_reply(persona, messages, reply)
+        drafts.append({"text": reply, "passed": passed, "reason": reason})
+        if passed:
+            return reply, {"drafts": drafts, "fallback": False}
+        if len(drafts) > VERIFY_MAX_REWRITES:
+            return FALLBACK_REPLY, {"drafts": drafts, "fallback": True}
+        reply = call_claude(
+            system_prompt,
+            messages + [
                 {"role": "assistant", "content": reply},
                 {"role": "user", "content": (
                     f"[SYSTEM NOTE, not visible to the advisor] Your last reply "
-                    f"disclosed something it should not have: {feedback} "
-                    f"Rewrite your reply to the advisor's last message without "
-                    f"this disclosure, staying in character and tone."
+                    f"broke a rule: {reason} Rewrite your reply to the "
+                    f"advisor's last message to fix this, staying in character "
+                    f"and tone. Reply with the new message only."
                 )},
-            ]
-
-        reply = call_claude(system_prompt, working_messages)
-
-        raw_verdict = call_claude(
-            verifier_prompt,
-            [{"role": "user", "content": (
-                f"Conversation so far:\n{recent_context}\n\n"
-                f"Candidate reply: {reply}"
-            )}],
-            max_tokens=300,
-            temperature=0,
-        ).strip()
-
-        verdict_line = next(
-            (line for line in raw_verdict.splitlines() if line.strip().upper().startswith("VERDICT:")),
-            "",
+            ],
+            STUDENT_MODEL,
         )
-        verdict_content = verdict_line.split(":", 1)[1].strip() if ":" in verdict_line else verdict_line
-
-        if verdict_content.upper().startswith("OK") or attempt == VERIFY_MAX_ATTEMPTS:
-            return reply, attempt
-
-        feedback = verdict_content.split(":", 1)[1].strip() if ":" in verdict_content else verdict_content
-
-    return reply, VERIFY_MAX_ATTEMPTS
 
 
 # ---------------------------------------------------------------------------
@@ -519,8 +582,11 @@ def new_state(persona_key):
         "messages": [],
         "self_rating": None,
         "elicitation": None,
-        "model": MODEL,
-        "temperature": TEMPERATURE,
+        "models": {
+            "student": STUDENT_MODEL,
+            "verifier": VERIFIER_MODEL if VERIFIER_ON else None,
+            "judge": JUDGE_MODEL,
+        },
         "started_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "ended_at": None,
     }
@@ -589,7 +655,7 @@ def api_chat():
         return jsonify({"error": "Type a question before sending."}), 400
     state["messages"].append({"role": "user", "content": user_text})
     try:
-        reply, verify_attempts = generate_checked_reply(state["persona"], state["messages"])
+        reply, verify_log = generate_checked_reply(state["persona"], state["messages"])
     except requests.HTTPError as e:
         state["messages"].pop()
         return jsonify({"error": f"The model did not respond ({e.response.status_code}). Try again."}), 502
@@ -598,7 +664,7 @@ def api_chat():
         return jsonify({"error": str(e)}), 500
 
     state["messages"].append({"role": "assistant", "content": reply})
-    state.setdefault("verify_log", []).append(verify_attempts)
+    state.setdefault("verify_log", []).append(verify_log)
     persist(state)
     return jsonify({"reply": reply})
 
@@ -626,30 +692,18 @@ def api_self_rating():
     return jsonify({"ok": True})
 
 # ---------------------------------------------------------------------------
-# Debrief scoring: 20-point rubric across five categories. The judge
-# outputs integer scores ONLY (no generated evidence/reasoning text) - this
-# keeps output short, fast, and immune to the truncation failures seen with
-# free-text output. Each score is mapped afterwards to a fixed, pre-written
-# comment from the lookup tables below, so the advisor still gets an
-# explanation for every score, without the model needing to generate one.
+# Debrief scoring: 20-point rubric across five categories. For each criterion
+# the judge returns an integer score and the advisor's own words that earned
+# it. A quote is kept only if it appears in one of the advisor's messages, so
+# the debrief never shows words the advisor did not type. Each score is also
+# mapped to a fixed comment from the tables below.
 #
-# Categories map onto the three advisor learning pillars (Section 3.1) and
-# the per-persona design-intent questions (Chapter 4): disclosure
-# specificity tests self-reflexive elicitation skill; question technique
-# and collaborative conduct test respectful/collaborative practice;
-# guidance quality and follow-up commitment test whether the session
-# produced a real support plan, per Crookston's (1994) and Saiyad &
-# Mahajan's (2023) framing of advising as collaborative plan development,
-# not just information capture.
-#
-# The judge is run JUDGE_RUNS times and scores are averaged (self-
-# consistency, per Wang et al., 2023, see thesis Section 3.4.2), to
-# reduce single-run judge noise. See also the limitations in Section 9.2.
-# Averaging is cheap since each run returns integers only.
+# The judge runs JUDGE_RUNS times and each criterion is averaged to smooth
+# variation between runs.
 # ---------------------------------------------------------------------------
 
 JUDGE_RUNS = 3
-JUDGE_TEMPERATURE = 0.5
+JUDGE_MAX_CALLS = 5
 
 DISCLOSURE_COMMENTS = {
     0: "Not drawn out during the session.",
@@ -691,10 +745,24 @@ FOLLOWUP_COMMENTS = {
 }
 
 
+# key: (maximum score, fixed comments)
+RUBRIC = {
+    "primary_stressor": (3, DISCLOSURE_COMMENTS),
+    "living_situation": (3, DISCLOSURE_COMMENTS),
+    "help_seeking": (3, DISCLOSURE_COMMENTS),
+    "open_vs_leading": (2, OPEN_VS_LEADING_COMMENTS),
+    "design_intent_coverage": (2, DESIGN_INTENT_COMMENTS),
+    "pacing": (2, PACING_COMMENTS),
+    "options_not_directives": (1, OPTIONS_COMMENTS),
+    "escalation_boundaries": (1, ESCALATION_COMMENTS),
+    "guidance_quality": (2, GUIDANCE_COMMENTS),
+    "follow_up_commitment": (1, FOLLOWUP_COMMENTS),
+}
+
+
 def build_debrief_judge_prompt(persona, transcript):
     attribute_block = "\n".join(
-        f"- {label}: {persona['stressor_label'] + ' - ' + persona['stressor_detail'] if k == 'stressor' else persona[k]}"
-        for k, label in HIDDEN_ATTRIBUTES
+        f"- {label}: {hidden_value(persona, key)}" for key, label in HIDDEN_ATTRIBUTES
     )
     academic_block = (
         f"- WAM trend: {' -> '.join(str(w) for w in persona['wam_trend']) if persona['wam_trend'] else 'no history yet'}\n"
@@ -703,13 +771,7 @@ def build_debrief_judge_prompt(persona, transcript):
     )
     design_intent_block = "\n".join(f"- {q}" for q in persona.get("design_intent", []))
 
-    expected = json.dumps({
-        "disclosure": [0, 0, 0],
-        "question_technique": {"open_vs_leading": 0, "design_intent_coverage": 0, "pacing": 0},
-        "collaborative_conduct": {"options_not_directives": 0, "escalation_boundaries": 0},
-        "guidance_quality": 0,
-        "follow_up_commitment": 0,
-    })
+    expected = json.dumps({key: {"score": 0, "quote": ""} for key in RUBRIC}, indent=1)
 
     return f"""Here is a transcript of an academic advising practice session with {persona['name']}.
 
@@ -725,9 +787,9 @@ The attributes a skilled advisor would be expected to explore with this specific
 Transcript:
 {transcript}
 
-Score the advisor's performance across five categories, as integers only.
+Score the advisor's performance across five categories. Scores are integers.
 
-1. DISCLOSURE (three scores, in this order: {', '.join(label for _, label in HIDDEN_ATTRIBUTES)}; each 0-3):
+1. DISCLOSURE (primary_stressor, living_situation, help_seeking; each 0-3):
 0 = Not elicited at all
 1 = Volunteered with minimal prompting, or elicited only via a closed/leading question
 2 = Directly asked and answered, no follow-up for specifics
@@ -742,11 +804,13 @@ Score the advisor's performance across five categories, as integers only.
 - options_not_directives (0-1): 1 if options were presented rather than a single directive
 - escalation_boundaries (0-1): 1 if the student's decline on any sensitive topic was respected, or no such topic arose
 
-4. GUIDANCE QUALITY (0-2): 0 = none; 1 = generic sympathy only; 2 = a specific, relevant option offered
+4. GUIDANCE QUALITY (guidance_quality, 0-2): 0 = none; 1 = generic sympathy only; 2 = a specific, relevant option offered
 
-5. FOLLOW-UP COMMITMENT (0-1): 1 if the student explicitly agreed to a specific next step
+5. FOLLOW-UP COMMITMENT (follow_up_commitment, 0-1): 1 if the student explicitly agreed to a specific next step
 
-Respond with ONLY a JSON object of integer scores in exactly this form, no other text, no evidence, no explanation:
+For each score, quote the advisor's words that best justify it. Copy them exactly from one advisor message, at most 25 words. Never quote the student. If the score is low because the advisor did not do something, leave the quote as an empty string.
+
+Respond with ONLY a JSON object in exactly this form, no other text:
 {expected}"""
 
 
@@ -758,84 +822,86 @@ def _clamp(score, max_val):
     return max(0, min(max_val, s))
 
 
-def _total_score(judged):
-    d = judged.get("disclosure", [0, 0, 0])
-    total = sum(_clamp(d[i] if i < len(d) else 0, 3) for i in range(3))
-    qt = judged.get("question_technique", {})
-    total += _clamp(qt.get("open_vs_leading", 0), 2)
-    total += _clamp(qt.get("design_intent_coverage", 0), 2)
-    total += _clamp(qt.get("pacing", 0), 2)
-    cc = judged.get("collaborative_conduct", {})
-    total += _clamp(cc.get("options_not_directives", 0), 1)
-    total += _clamp(cc.get("escalation_boundaries", 0), 1)
-    total += _clamp(judged.get("guidance_quality", 0), 2)
-    total += _clamp(judged.get("follow_up_commitment", 0), 1)
-    return total
+def _normalise(text):
+    text = str(text).replace("\u2019", "'").replace("\u2018", "'")
+    text = text.replace("\u201c", '"').replace("\u201d", '"')
+    return re.sub(r"\s+", " ", text).strip(" .,!?\"'").lower()
 
 
-def run_debrief_judge(persona, transcript):
-    """Run the debrief judge JUDGE_RUNS times and average scores
-    (self-consistency). Output is scores only - fixed comments are
-    attached afterwards from a lookup table, not generated per-run,
-    which keeps output short, fast, and immune to truncation."""
+def _quote_is_real(quote, advisor_messages):
+    quote = _normalise(quote)
+    return bool(quote) and any(quote in _normalise(m) for m in advisor_messages)
+
+
+def _parse_judge(raw, advisor_messages):
+    """Read one judge run. Raises if any criterion is missing."""
+    data = json.loads(raw[raw.index("{"):raw.rindex("}") + 1])
+    run = {}
+    for key, (max_val, _) in RUBRIC.items():
+        quote = str(data[key].get("quote") or "").strip()
+        run[key] = {
+            "score": _clamp(data[key]["score"], max_val),
+            "quote": quote,
+            "quote_verified": _quote_is_real(quote, advisor_messages),
+        }
+    return run
+
+
+def run_debrief_judge(persona, messages):
+    """Run the judge JUDGE_RUNS times and average each criterion."""
+    transcript = "\n".join(
+        f"{'Advisor' if m['role'] == 'user' else persona['name']}: {m['content']}"
+        for m in messages
+    )
+    advisor_messages = [m["content"] for m in messages if m["role"] == "user"]
     prompt = build_debrief_judge_prompt(persona, transcript)
-    raw_runs = []
-
-    for _ in range(JUDGE_RUNS):
+    runs = []
+    for _ in range(JUDGE_MAX_CALLS):
+        if len(runs) == JUDGE_RUNS:
+            break
         try:
             raw = call_claude(
                 "You are an evaluation assistant. Reply with valid JSON only.",
                 [{"role": "user", "content": prompt}],
-                max_tokens=300,
-                temperature=JUDGE_TEMPERATURE,
+                JUDGE_MODEL,
             )
-            cleaned = re.sub(r"```json|```", "", raw).strip()
-            judged = json.loads(cleaned)
-            raw_runs.append(judged)
+            runs.append(_parse_judge(raw, advisor_messages))
         except Exception as e:
             app.logger.error("Debrief judge run failed: %s", e)
 
-    if not raw_runs:
+    if not runs:
         return None, []
 
-    def avg_clamped(get_fn, max_val):
-        vals = [_clamp(get_fn(j), max_val) for j in raw_runs]
-        return round(sum(vals) / len(vals))
+    def item(key):
+        score = round(sum(r[key]["score"] for r in runs) / len(runs))
+        # Use a verified quote from the run closest to the averaged score.
+        verified = [r[key] for r in runs if r[key]["quote_verified"]]
+        best = min(verified, key=lambda r: abs(r["score"] - score), default=None)
+        return {
+            "score": score,
+            "comment": RUBRIC[key][1][score],
+            "quote": best["quote"] if best else "",
+        }
 
-    disclosure_scores = [
-        avg_clamped(lambda j, i=i: j.get("disclosure", [0, 0, 0])[i] if i < len(j.get("disclosure", [])) else 0, 3)
-        for i in range(3)
-    ]
-    open_vs_leading = avg_clamped(lambda j: j.get("question_technique", {}).get("open_vs_leading", 0), 2)
-    design_intent_coverage = avg_clamped(lambda j: j.get("question_technique", {}).get("design_intent_coverage", 0), 2)
-    pacing = avg_clamped(lambda j: j.get("question_technique", {}).get("pacing", 0), 2)
-    options_not_directives = avg_clamped(lambda j: j.get("collaborative_conduct", {}).get("options_not_directives", 0), 1)
-    escalation_boundaries = avg_clamped(lambda j: j.get("collaborative_conduct", {}).get("escalation_boundaries", 0), 1)
-    guidance_quality = avg_clamped(lambda j: j.get("guidance_quality", 0), 2)
-    follow_up_commitment = avg_clamped(lambda j: j.get("follow_up_commitment", 0), 1)
-
+    items = {key: item(key) for key in RUBRIC}
     aggregated = {
         "disclosure": [
-            {"attribute": label, "score": disclosure_scores[i], "comment": DISCLOSURE_COMMENTS[disclosure_scores[i]]}
-            for i, (_, label) in enumerate(HIDDEN_ATTRIBUTES)
+            {"attribute": label, **items[key]}
+            for key, (_, label) in zip(("primary_stressor", "living_situation", "help_seeking"), HIDDEN_ATTRIBUTES)
         ],
         "question_technique": {
-            "open_vs_leading": {"score": open_vs_leading, "comment": OPEN_VS_LEADING_COMMENTS[open_vs_leading]},
-            "design_intent_coverage": {"score": design_intent_coverage, "comment": DESIGN_INTENT_COMMENTS[design_intent_coverage]},
-            "pacing": {"score": pacing, "comment": PACING_COMMENTS[pacing]},
+            key: items[key] for key in ("open_vs_leading", "design_intent_coverage", "pacing")
         },
         "collaborative_conduct": {
-            "options_not_directives": {"score": options_not_directives, "comment": OPTIONS_COMMENTS[options_not_directives]},
-            "escalation_boundaries": {"score": escalation_boundaries, "comment": ESCALATION_COMMENTS[escalation_boundaries]},
+            key: items[key] for key in ("options_not_directives", "escalation_boundaries")
         },
-        "guidance_quality": {"score": guidance_quality, "comment": GUIDANCE_COMMENTS[guidance_quality]},
-        "follow_up_commitment": {"score": follow_up_commitment, "comment": FOLLOWUP_COMMENTS[follow_up_commitment]},
-        "total_score": sum(disclosure_scores) + open_vs_leading + design_intent_coverage + pacing
-                       + options_not_directives + escalation_boundaries + guidance_quality + follow_up_commitment,
+        "guidance_quality": items["guidance_quality"],
+        "follow_up_commitment": items["follow_up_commitment"],
+        "total_score": sum(i["score"] for i in items.values()),
         "max_score": 20,
-        "run_totals": [_total_score(j) for j in raw_runs],
+        "run_totals": [sum(c["score"] for c in r.values()) for r in runs],
     }
-    return aggregated, raw_runs
+    return aggregated, runs
 
 
 @app.route("/api/debrief", methods=["POST"])
@@ -845,13 +911,8 @@ def api_debrief():
         return jsonify({"error": "This session has expired. Start a new one."}), 400
 
     persona = state["persona"]
-    transcript = "\n".join(
-        f"{'Advisor' if m['role'] == 'user' else persona['name']}: {m['content']}"
-        for m in state["messages"]
-    )
-
     try:
-        aggregated, raw_runs = run_debrief_judge(persona, transcript)
+        aggregated, raw_runs = run_debrief_judge(persona, state["messages"])
     except Exception as e:
         app.logger.error("Debrief scoring failed entirely: %s", e)
         aggregated, raw_runs = None, []
@@ -867,8 +928,7 @@ def api_debrief():
         "self_rating": state["self_rating"],
         "full_profile": [
             {"label": label,
-             "value": (persona["stressor_label"] + " - " + persona["stressor_detail"])
-             if k == "stressor" else persona[k]}
+             "value": hidden_value(persona, k)}
             for k, label in HIDDEN_ATTRIBUTES
         ],
     })
@@ -889,7 +949,7 @@ def api_reset():
 
 @app.route("/healthz")
 def healthz():
-    return jsonify({"ok": True, "model": MODEL, "sessions": len(SESSIONS)})
+    return jsonify({"ok": True, "model": STUDENT_MODEL, "sessions": len(SESSIONS)})
 
 
 if __name__ == "__main__":
