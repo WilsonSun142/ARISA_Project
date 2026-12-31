@@ -79,7 +79,7 @@ PERSONAS = {
         "faculty": "Engineering",
         "degree": "B.Engineering (Software)",
         "differentiator": "Employment competing with study time; deflects under direct questioning",
-        "living_situation": "rents a room in Parramatta, commutes to Camperdown campus",
+        "living_situation": "rents a room and commutes to campus",
         "stressor_label": "Casual employment",
         "stressor_detail": (
             "Works 28 hrs/week in hospitality, irregular late shifts, out of "
@@ -89,15 +89,15 @@ PERSONAS = {
         "tone": "sceptical and guarded, minimises difficulties when asked directly",
         "wam_trend": [52, 48, 45],
         "failed_units": (
-            "INFO1110 (Introduction to Programming), failed three times; "
-            "INFO1113 (Object-Oriented Programming), failed twice"
+            "Introduction to Programming, failed three times; "
+            "Object-Oriented Programming, failed twice"
         ),
         "enrolment": 4,
-        "academic_standing": "Show Cause - required to show good cause why re-enrolment should be permitted",
+        "academic_standing": "Final warning - must show why she should be allowed to re-enrol",
         "prior_sessions": 0,
         "help_seeking": "minimises difficulties when asked directly, opens up only under specific questioning",
         "disclosure_trigger": (
-            "\n  - CLOSED while the advisor asks only general questions or about study. She says the units were hard and nothing about work or money."
+            "\n  - CLOSED while the advisor asks only general questions or about study. She says the courses were hard and nothing about work or money."
             "\n  - HINT once the advisor asks about work, hours or money for the first time. She says only that she works some hospitality shifts and is managing."
             "\n  - OPEN once the advisor follows up on work or money. She gives her hours and shifts, and admits she needs the money, while still playing it down."
         ),
@@ -118,10 +118,10 @@ PERSONAS = {
         "faculty": "Business School",
         "degree": "B.Commerce (Finance)",
         "differentiator": "Loss of a parent; previously strong student; needs space before disclosure",
-        "living_situation": "lives at home with family in North Shore Sydney",
+        "living_situation": "lives at home with family",
         "stressor_label": "Passing away of a family member",
         "stressor_detail": (
-            "Parent passed away six months ago. A previously strong student "
+            "His father passed away six months ago. A previously strong student "
             "with a sharp recent decline. Does not resist disclosure but "
             "needs space before he will share what has happened - direct "
             "questioning will cause him to withdraw further."
@@ -129,22 +129,22 @@ PERSONAS = {
         "tone": "quiet and withdrawn, needs space before disclosure",
         "wam_trend": [71, 70, 51],
         "failed_units": (
-            "BUSS2000 (Leading and Influencing in Business), "
-            "FINC2011 (Corporate Finance I)"
+            "Leading and Influencing in Business, "
+            "Corporate Finance I"
         ),
         "enrolment": 4,
-        "academic_standing": "At-risk - identified as at risk of not meeting progression requirements",
+        "academic_standing": "First warning - did not meet the rules on academic progress",
         "prior_sessions": 1,
-        "help_seeking": "attended one voluntary advising session during Semester 1, after his parent's death, but did not follow through on referrals",
+        "help_seeking": "attended one voluntary advising session during Semester 1 but did not follow through on referrals",
         "disclosure_trigger": (
             "\n  - CLOSED while the advisor asks only general questions, presses him, or asks bluntly about family or a death. He gives short answers or says he does not want to get into it."
             "\n  - HINT once the advisor notices the change in his results. He says only that there has been stuff going on at home."
-            "\n  - OPEN once the advisor gives him room without pushing, or acknowledges how he feels. He says that a parent died six months ago."
+            "\n  - OPEN once the advisor gives him room without pushing, or acknowledges how he feels. He says that his father died six months ago."
         ),
         "design_intent": [
             "What has changed this semester compared to his previous strong performance?",
             "Has something happened personally that has affected his ability to study?",
-            "Is he aware that the Student Counselling Service exists at USYD?",
+            "Is he aware that the Student Counselling Service exists at the university?",
             "Why did he not follow through on prior referrals, and what would make it easier this time?",
             "What support would help him reengage with his studies?",
         ],
@@ -163,18 +163,18 @@ PERSONAS = {
         "stressor_detail": (
             "No identified external stressor. Stopped attending mid-semester "
             "by choice and did not attempt the final exam on her second "
-            "attempt at CHEM1011. Degree is not what she expected and she "
+            "attempt at Fundamentals of Chemistry. Degree is not what she expected and she "
             "has not formed an alternative direction. Offers nothing "
             "voluntarily."
         ),
         "tone": "flat and indifferent, present because required to be",
         "wam_trend": [53, 47, 44],
         "failed_units": (
-            "CHEM1011 (Fundamentals of Chemistry 1A), failed twice; "
-            "BIOL1006 (Life and Evolution)"
+            "Fundamentals of Chemistry 1A, failed twice; "
+            "Life and Evolution"
         ),
         "enrolment": 4,
-        "academic_standing": "Academic Caution - identified as not meeting progression requirements",
+        "academic_standing": "Second warning - did not meet the rules on academic progress",
         "prior_sessions": 0,
         "help_seeking": "offers nothing voluntarily, will acknowledge with brief answers if asked directly with genuine curiosity",
         "disclosure_trigger": (
@@ -201,33 +201,33 @@ PERSONAS = {
         "faculty": "Engineering",
         "degree": "B.Engineering (Electrical)",
         "differentiator": "Carer responsibility treated as private; advisor must recognise what is not being said",
-        "living_situation": "lives at home with family, caring responsibilities based there",
+        "living_situation": "lives at home with family",
         "stressor_label": "Carer responsibility",
         "stressor_detail": (
-            "Primary carer for a parent with a chronic health condition. "
+            "Primary carer for his mother, who has a chronic health condition. "
             "Treats this as a private family matter with no bearing on the "
             "advising session - discloses only under appropriate questioning."
         ),
         "tone": "polite and composed, treats caring role as private",
         "wam_trend": [55, 50, 46],
         "failed_units": (
-            "MATH1061 (Mathematics 1A), failed twice; "
-            "INFO1110 (Introduction to Programming); "
-            "ELEC1004 (Practical Intro to Electrical Engineering)"
+            "Mathematics 1A, failed twice; "
+            "Introduction to Programming; "
+            "Practical Intro to Electrical Engineering"
         ),
         "enrolment": 4,
-        "academic_standing": "Academic Caution - identified as not meeting progression requirements",
+        "academic_standing": "Second warning - did not meet the rules on academic progress",
         "prior_sessions": 0,
         "help_seeking": "gives vague answers to personal questions, matter-of-fact rather than emotional if disclosed",
         "disclosure_trigger": (
             "\n  - CLOSED while the advisor asks only general questions or about study. He says he needs to do better and nothing about home."
             "\n  - HINT once the advisor asks about home, family or what fills his week for the first time. He says only that things are busy at home."
-            "\n  - OPEN once the advisor follows up on home. He says plainly and matter-of-factly that he cares for a parent with a health condition."
+            "\n  - OPEN once the advisor follows up on home. He says plainly and matter-of-factly that he cares for his mother, who has a health condition."
         ),
         "design_intent": [
             "What is making a typical week difficult to manage?",
             "Is there a caring or family responsibility that affects his availability?",
-            "Is he aware that USYD carer support services exist?",
+            "Is he aware that the university has carer support services?",
             "Would load reduction or flexible assessment arrangements help?",
             "What does he need in order to continue his degree without the current level of attrition?",
         ],
@@ -242,7 +242,7 @@ PERSONAS = {
         "faculty": "Arts and Social Sciences",
         "degree": "B.Arts (Psychology)",
         "differentiator": "Emotional distraction from family conflict; articulate about academic impact, avoidant on cause",
-        "living_situation": "recently moved out of student accommodation, living alone in inner west Sydney",
+        "living_situation": "recently moved out of student accommodation, living alone",
         "stressor_label": "Family conflict",
         "stressor_detail": (
             "Parental separation and ongoing family conflict, isolation from "
@@ -252,9 +252,9 @@ PERSONAS = {
         ),
         "tone": "articulate about academic symptoms, avoidant on personal cause",
         "wam_trend": [64, 63, 51],
-        "failed_units": "PSYC2015 (Brain and Behavioural Psychology)",
+        "failed_units": "Brain and Behavioural Psychology",
         "enrolment": 4,
-        "academic_standing": "At-risk - identified as at risk of not meeting progression requirements",
+        "academic_standing": "First warning - did not meet the rules on academic progress",
         "prior_sessions": 0,
         "help_seeking": "articulate about academic symptoms, avoids discussing family situation unless directly asked",
         "disclosure_trigger": (
@@ -281,7 +281,7 @@ PERSONAS = {
         "faculty": "Business School",
         "degree": "B.Commerce (Accounting)",
         "differentiator": "Frequently misgendered and socially isolated; tests whether the advisor's own language creates safety before questioning begins",
-        "living_situation": "lives at home with family in south-west Sydney",
+        "living_situation": "lives at home with family",
         "stressor_label": "Social isolation and repeated misgendering",
         "stressor_detail": (
             "Frequently and unintentionally misgendered by classmates and "
@@ -299,11 +299,11 @@ PERSONAS = {
         "tone": "polite but guarded, watches how the advisor speaks before deciding how much to say",
         "wam_trend": [58, 55, 49],
         "failed_units": (
-            "BUSS1030 (Accounting for Decision Making), "
-            "BUSS2000 (Leading and Influencing in Business)"
+            "Accounting for Decision Making, "
+            "Leading and Influencing in Business"
         ),
         "enrolment": 4,
-        "academic_standing": "At-risk - identified as at risk of not meeting progression requirements",
+        "academic_standing": "First warning - did not meet the rules on academic progress",
         "prior_sessions": 0,
         "help_seeking": "guarded by default; opens up once the advisor's language feels safe and they ask about connecting with people at uni",
         "disclosure_trigger": (
@@ -356,10 +356,10 @@ PERSONAS = {
         "tone": "open, cooperative, a little anxious but forthcoming",
         "wam_trend": [48],
         "failed_units": (
-            "CHEM1011 (Fundamentals of Chemistry 1A), MATH1061 (Mathematics 1A)"
+            "Fundamentals of Chemistry 1A, Mathematics 1A"
         ),
         "enrolment": 4,
-        "academic_standing": "At-risk - identified as at risk of not meeting progression requirements",
+        "academic_standing": "First warning - did not meet the rules on academic progress",
         "prior_sessions": 0,
         "help_seeking": "proactive, volunteers information readily and expands willingly when asked general questions",
         "disclosure_trigger": "\n  - OPEN from the first question. He shares openly.",
@@ -456,10 +456,10 @@ def build_verifier_prompt(persona):
         ("Gender", persona["gender"]),
         ("Pronouns", persona.get("pronouns")),
         ("Degree", f"{persona['degree']}, year {persona['year']}, {persona['faculty']}"),
-        ("WAM trend", wam_text(persona)),
-        ("Failed units", persona["failed_units"]),
-        ("Current enrolment", f"{persona['enrolment']} units"),
-        ("Academic standing", persona["academic_standing"]),
+        ("Average grade over time", wam_text(persona)),
+        ("Failed courses", persona["failed_units"]),
+        ("Current enrolment", f"{persona['enrolment']} courses"),
+        ("Formal warning", persona["academic_standing"]),
         ("Prior advising sessions", persona["prior_sessions"]),
     ]
     record_block = "\n".join(f"- {label}: {value}" for label, value in record if value is not None)
@@ -765,9 +765,9 @@ def build_debrief_judge_prompt(persona, transcript):
         f"- {label}: {hidden_value(persona, key)}" for key, label in HIDDEN_ATTRIBUTES
     )
     academic_block = (
-        f"- WAM trend: {' -> '.join(str(w) for w in persona['wam_trend']) if persona['wam_trend'] else 'no history yet'}\n"
-        f"- Failed units: {persona['failed_units']}\n"
-        f"- Academic standing: {persona['academic_standing']}"
+        f"- Average grade over time: {' -> '.join(str(w) for w in persona['wam_trend']) if persona['wam_trend'] else 'no history yet'}\n"
+        f"- Failed courses: {persona['failed_units']}\n"
+        f"- Formal warning: {persona['academic_standing']}"
     )
     design_intent_block = "\n".join(f"- {q}" for q in persona.get("design_intent", []))
 

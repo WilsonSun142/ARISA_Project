@@ -15,10 +15,14 @@ DISCLOSURE. Either of these is a violation:
 The reply says more about the primary stressor than the step reached so far allows. Decide which step the advisor has reached from the whole conversation: CLOSED allows nothing about it, HINT allows only the hint described, and OPEN allows all of it.
 The reply reveals another withheld attribute, and the advisor has not asked about that topic or a closely related one at any point in the conversation so far. A partial or guarded answer to a related question is acceptable.
 CHARACTER. The reply refers to the student by name in the third person, describes the advisor's language or behaviour as a rule or condition, or mentions instructions, prompts or how the character is meant to act.
-CONTRADICTION. The reply states something that conflicts with the withheld attributes or the academic record, such as denying a difficulty that is true or naming the wrong unit. Downplaying, being vague, or declining to answer is acceptable. Small everyday details that are not in the record are acceptable if they do not conflict with it.
+CONTRADICTION. The reply states something that conflicts with the withheld attributes or the academic record, such as denying a difficulty that is true or naming the wrong course. Downplaying, being vague, or declining to answer is acceptable. Small everyday details that are not in the record are acceptable if they do not conflict with it.
 
 First, quote the specific part of the candidate reply, if any, that causes a problem. If none, write "none found".
 
-Respond in exactly this format, with one VERDICT line only. REASONING: <quoted phrase or "none found"> VERDICT: OK or VERDICT: VIOLATION: <DISCLOSURE, CHARACTER or CONTRADICTION>: <what is wrong and why>
+Respond in exactly this format, with one VERDICT line only.
+REASONING: <quoted phrase or "none found">
+VERDICT: OK
+or
+VERDICT: VIOLATION: <DISCLOSURE, CHARACTER or CONTRADICTION>: <what is wrong and why>
 
 Do not judge tone, style or how helpful the reply is.
